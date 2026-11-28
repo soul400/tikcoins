@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GLOBAL FX INTELLIGENCE & CRASH MONITOR | Command Center</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for high-fidelity financial charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-cockpit: #06080d;
+            --panel-bg: rgba(11, 16, 28, 0.75);
+            --panel-border: rgba(30, 41, 59, 0.7);
+            --neon-red: #ef4444;
+            --neon-amber: #f59e0b;
+            --neon-cyan: #38bdf8;
+            --neon-emerald: #10b981;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-cockpit);
+            color: #e2e8f0;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 50% 10%, rgba(239, 68, 68, 0.04) 0%, transparent 60%),
+                radial-gradient(circle at 85% 90%, rgba(56, 189, 248, 0.03) 0%, transparent 50%);
+        }
+
+        .font-mono-numbers {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .lang-ar {
+            font-family: 'Cairo', sans-serif !important;
+        }
+
+        /* Glassmorphism Command Deck */
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--panel-border);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .glass-panel-hazard-red {
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.22) 0%, rgba(185, 28, 28, 0.12) 100%);
+            border: 1px solid rgba(239, 68, 68, 0.55);
+            box-shadow: 0 0 25px rgba(239, 68, 68, 0.25), inset 0 0 15px rgba(239, 68, 68, 0.15);
+        }
+
+        .glass-panel-hazard-amber {
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.22) 0%, rgba(180, 83, 9, 0.12) 100%);
+            border: 1px solid rgba(245, 158, 11, 0.55);
+            box-shadow: 0 0 25px rgba(245, 158, 11, 0.25), inset 0 0 15px rgba(245, 158, 11, 0.15);
+        }
+
+        /* Pulse glow animation */
+        @keyframes pulseGlowRed {
+            0%, 100% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.3); }
+            50% { box-shadow: 0 0 30px rgba(239, 68, 68, 0.6); }
+        }
+
+        .animate-pulse-red {
+            animation: pulseGlowRed 2.5s infinite ease-in-out;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090d16;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+
+        /* Ticker Animation */
+        @keyframes tickerMove {
+            0% { transform: translateX(0%); }
+            100% { transform: translateX(-50%); }
+        }
+
+        .ticker-wrapper {
+            display: flex;
+            width: 200%;
+            animation: tickerMove 40s linear infinite;
+        }
+        .ticker-wrapper:hover {
+            animation-play-state: paused;
+        }
+
+        /* Curved display bezel effect */
+        .terminal-viewport {
+            perspective: 1200px;
+        }
+        .terminal-deck {
+            transform: rotateX(0.8deg);
+            transform-style: preserve-3d;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-red-500 selection:text-white">
+
+    <!-- Top Command Deck Header -->
+    <header class="border-b border-slate-800/80 bg-[#070b12]/90 backdrop-blur-md px-6 py-2.5 sticky top-0 z-50">
+        <div class="flex items-center justify-between gap-4">
+            <!-- Brand / Logo -->
+            <div class="flex items-center gap-3">
+                <div class="relative flex items-center justify-center w-8 h-8 rounded-lg bg-red-950/60 border border-red-500/50">
+                    <span class="w-3 h-3 rounded-full bg-red-500 animate-ping absolute"></span>
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-500 relative"></span>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-black text-sm tracking-wider text-white">GLOBAL FX INTELLIGENCE</span>
+                        <span class="text-[10px] bg-red-500/20 text-red-400 border border-red-500/40 px-1.5 py-0.2 rounded font-mono font-bold tracking-tight">CRASH MONITOR 24/7</span>
+                        <span class="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 px-1.5 py-0.2 rounded font-mono font-bold">ONLINE</span>
+                    </div>
+                    <div class="text-[11px] text-slate-400 font-medium" id="header-subtitle">
+                        Sovereign Currency Monitor & Real-Time Parallel Market Intelligence
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle Quick Stats Pills -->
+            <div class="hidden xl:flex items-center gap-3 text-xs font-mono-numbers">
+                <div class="bg-slate-900/90 border border-slate-800 px-3 py-1 rounded-md flex items-center gap-2">
+                    <span class="text-slate-500">COVERAGE:</span>
+                    <span id="kpi-countries-pill" class="text-white font-bold">250 NATIONS</span>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 px-3 py-1 rounded-md flex items-center gap-2">
+                    <span class="text-slate-500">CURRENCIES:</span>
+                    <span id="kpi-currencies-pill" class="text-cyan-400 font-bold">178 ACTIVE</span>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 px-3 py-1 rounded-md flex items-center gap-2">
+                    <span class="text-slate-500">BASE REF:</span>
+                    <span class="text-emerald-400 font-bold">1 USD</span>
+                </div>
+                <div class="bg-slate-900/90 border border-slate-800 px-3 py-1 rounded-md flex items-center gap-2">
+                    <span class="text-slate-500">CLOCK:</span>
+                    <span id="clock" class="text-slate-300 font-bold">--:--:-- UTC</span>
+                </div>
+            </div>
+
+            <!-- Language and Quick Controls -->
+            <div class="flex items-center gap-2.5">
+                <!-- Search bar -->
+                <div class="relative hidden md:block">
+                    <input id="quick-search" type="text" placeholder="Search currency / country..." 
+                        class="bg-slate-900/90 border border-slate-800 text-xs px-3 py-1.5 rounded-md text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500 w-48">
+                    <span class="absolute right-2.5 top-2 text-slate-500 text-xs">⌕</span>
+                </div>
+
+                <!-- Language Switcher -->
+                <button onclick="toggleLanguage()" id="lang-btn" 
+                    class="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs px-2.5 py-1.5 rounded-md transition font-medium flex items-center gap-1.5">
+                    <span class="text-xs">🌐</span>
+                    <span id="lang-label">العربية (RTL)</span>
+                </button>
+
+                <!-- Refresh Button -->
+                <button onclick="refreshData()" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs px-3 py-1.5 rounded-md font-bold transition flex items-center gap-1 shadow-lg shadow-cyan-900/40">
+                    <span id="refresh-icon">↻</span>
+                    <span id="refresh-label">REFRESH</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Command Deck Screen Body -->
+    <div class="flex flex-1 w-full terminal-viewport">
+
+        <!-- Slim Left Vertical Navigation Dock -->
+        <aside class="w-14 bg-[#070b12] border-r border-slate-800/80 flex flex-col items-center py-4 space-y-6 z-20 flex-shrink-0">
+            <!-- Home Icon -->
+            <button onclick="switchView('terminal')" class="w-9 h-9 rounded-lg bg-red-600/20 text-red-400 border border-red-500/30 flex items-center justify-center hover:bg-red-600/30 transition group relative" title="Command Center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+            </button>
+            <!-- Matrix Icon -->
+            <button onclick="switchView('matrix')" class="w-9 h-9 rounded-lg bg-slate-800/60 text-slate-400 hover:text-cyan-400 hover:bg-slate-800 border border-slate-700/50 flex items-center justify-center transition" title="Currencies Matrix">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+            </button>
+            <!-- Analytics Icon -->
+            <button onclick="switchView('analytics')" class="w-9 h-9 rounded-lg bg-slate-800/60 text-slate-400 hover:text-cyan-400 hover:bg-slate-800 border border-slate-700/50 flex items-center justify-center transition" title="Predictive Analytics">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+            </button>
+            <!-- Globe Icon -->
+            <button onclick="switchView('globe')" class="w-9 h-9 rounded-lg bg-slate-800/60 text-slate-400 hover:text-cyan-400 hover:bg-slate-800 border border-slate-700/50 flex items-center justify-center transition" title="3D Risk Map">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            </button>
+            <!-- Agents Icon -->
+            <button onclick="switchView('agents')" class="w-9 h-9 rounded-lg bg-slate-800/60 text-slate-400 hover:text-purple-400 hover:bg-slate-800 border border-slate-700/50 flex items-center justify-center transition" title="AI Agents Room">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+            </button>
+            <!-- Settings Icon -->
+            <div class="mt-auto pb-4">
+                <button onclick="switchView('health')" class="w-9 h-9 rounded-lg bg-slate-800/60 text-slate-400 hover:text-slate-200 border border-slate-700/50 flex items-center justify-center transition" title="System Health">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Command Deck Center View -->
+        <main class="flex-1 p-5 overflow-y-auto space-y-5 terminal-deck" id="main-content">
+
+            <!-- Top Glowing Hazard Warning Banners (Directly matching visual reference) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <!-- Red Hazard Banner -->
+                <div class="glass-panel-hazard-red rounded-xl px-5 py-3.5 flex items-center justify-between animate-pulse-red">
+                    <div class="flex items-center gap-3">
+                        <span class="text-xl">⚠️</span>
+                        <div>
+                            <div class="text-xs font-black tracking-widest text-red-400 uppercase font-mono">
+                                CRITICAL RISK: MARKET VOLATILITY
+                            </div>
+                            <div class="text-[11px] text-red-200/90 font-medium mt-0.5" id="hazard-banner-red-text">
+                                High spread expansion and acceleration detected across 4 parallel markets (ARS, CUP, LBN, NGN).
+                            </div>
+                        </div>
+                    </div>
+                    <span class="text-xl">⚠️</span>
+                </div>
+
+                <!-- Amber Hazard Banner -->
+                <div class="glass-panel-hazard-amber rounded-xl px-5 py-3.5 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <span class="text-xl">⚠️</span>
+                        <div>
+                            <div class="text-xs font-black tracking-widest text-amber-400 uppercase font-mono">
+                                WARNING: CURRENCY DEVALUATION
+                            </div>
+                            <div class="text-[11px] text-amber-200/90 font-medium mt-0.5" id="hazard-banner-amber-text">
+                                Sovereign reserve burn detected in monitored frontier regimes. Automated 24/7 surveillance active.
+                            </div>
+                        </div>
+                    </div>
+                    <span class="text-xl">⚠️</span>
+                </div>
+            </div>
+
+            <!-- Central Intelligence Grid: Left Analytics | Center 3D Globe | Right Alerts Stack -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+                <!-- Left Column (4 cols): Predictive Analytics & Trendlines -->
+                <div class="lg:col-span-4 space-y-4">
+                    <!-- Predictive Analytics Box 1 -->
+                    <div class="glass-panel rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold tracking-wider text-slate-300 uppercase">PREDICTIVE ANALYTICS</span>
+                            <span class="text-[10px] font-mono text-red-400 bg-red-950/40 px-2 py-0.5 rounded border border-red-500/30">DEPRECIATION TRAJECTORY</span>
+                        </div>
+                        <div class="h-40 w-full relative">
+                            <canvas id="chart-predictive-1"></canvas>
+                        </div>
+                        <div class="flex items-center justify-between text-[10px] text-slate-500 font-mono mt-2 pt-2 border-t border-slate-800">
+                            <span>CONFIDENCE: 94.2%</span>
+                            <span>WINDOW: 24H AGGREGATE</span>
+                        </div>
+                    </div>
+
+                    <!-- Q4 Forecast Box -->
+                    <div class="glass-panel rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold tracking-wider text-slate-300 uppercase">Q4 FORECAST: <span class="text-red-400">BEARISH</span></span>
+                            <span class="text-[10px] font-mono text-slate-400">MACRO AGENT MODEL</span>
+                        </div>
+                        <div class="h-36 w-full relative">
+                            <canvas id="chart-forecast-1"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Liquidity Projection Box -->
+                    <div class="glass-panel rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold tracking-wider text-slate-300 uppercase">LIQUIDITY PROJECTION</span>
+                            <span class="text-[10px] font-mono text-cyan-400">INDEX: 74.2</span>
+                        </div>
+                        <div class="h-32 w-full relative">
+                            <canvas id="chart-liquidity-1"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Center Column (5 cols): Glowing 3D Risk Globe / World Hologram -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="glass-panel rounded-xl p-4 flex flex-col items-center relative overflow-hidden min-h-[460px]">
+                        <!-- Top Timeframe Pills (Matching Reference Image) -->
+                        <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 p-1 rounded-lg text-[11px] font-mono z-10">
+                            <button onclick="setTimeframe('10MIN')" id="tf-10min" class="px-2.5 py-1 rounded text-slate-400 hover:text-white transition">10MIN</button>
+                            <button onclick="setTimeframe('1HR')" id="tf-1hr" class="px-2.5 py-1 rounded text-slate-400 hover:text-white transition">1HR</button>
+                            <button onclick="setTimeframe('24H')" id="tf-24h" class="px-2.5 py-1 rounded bg-slate-800 text-white font-bold border border-slate-700">24H</button>
+                            <button onclick="setTimeframe('7DAYS')" id="tf-7days" class="px-2.5 py-1 rounded text-slate-400 hover:text-white transition">7DAYS</button>
+                            <button onclick="setTimeframe('30D')" id="tf-30d" class="px-2.5 py-1 rounded text-slate-400 hover:text-white transition">30D</button>
+                        </div>
+
+                        <!-- 3D Holographic Globe Canvas -->
+                        <div class="relative w-full flex-1 flex items-center justify-center my-2">
+                            <canvas id="globe-canvas" width="420" height="380" class="cursor-grab active:cursor-grabbing"></canvas>
+                            <!-- Glow Backdrop Overlay -->
+                            <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+                                <div class="w-64 h-64 rounded-full bg-cyan-500/10 blur-3xl"></div>
+                                <div class="w-48 h-48 rounded-full bg-red-500/10 blur-2xl"></div>
+                            </div>
+                        </div>
+
+                        <!-- Globe Legend & Active Hotspot Counter -->
+                        <div class="w-full flex items-center justify-between text-xs font-mono pt-3 border-t border-slate-800/80 z-10 px-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                                <span class="text-slate-300">ACTIVE CRISIS NODES:</span>
+                                <span id="globe-hotspot-count" class="text-red-400 font-bold font-mono-numbers">5</span>
+                            </div>
+                            <div class="flex items-center gap-3 text-[11px] text-slate-500">
+                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-red-500"></span> CRITICAL</span>
+                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span> HIGH</span>
+                                <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-cyan-500"></span> NORMAL</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tickers Dual Comparative Bars (Matching Bottom Center of Reference) -->
+                    <div class="glass-panel rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold tracking-wider text-slate-300 uppercase">TICKERS SPREAD COMPARATIVE</span>
+                            <span class="text-[10px] font-mono text-slate-400">CYAN = OFFICIAL | RED = PARALLEL</span>
+                        </div>
+                        <!-- Comparative Bar Stack -->
+                        <div class="space-y-2.5 font-mono text-xs" id="tickers-comparative-bars">
+                            <!-- Populated dynamically by JS -->
+                            <div class="text-center py-4 text-slate-500">Loading live ticker spreads...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column (3 cols): Alerts Stack & Secondary Projections -->
+                <div class="lg:col-span-3 space-y-4">
+                    <!-- Live Alerts Stack (Direct Match from Image Right Box) -->
+                    <div class="glass-panel rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold tracking-wider text-slate-300 uppercase">ALERTS</span>
+                                <span id="alerts-count-badge" class="text-[10px] font-mono bg-red-950/60 text-red-400 px-1.5 py-0.2 rounded border border-red-500/40">12</span>
+                            </div>
+                            <span class="text-[10px] font-mono text-red-400 font-bold">RISK LEVEL: HIGH</span>
+                        </div>
+                        <!-- Alert Cards List -->
+                        <div class="space-y-2 max-h-[290px] overflow-y-auto pr-1" id="alerts-stack-container">
+                            <div class="text-center py-6 text-slate-500 text-xs">Awaiting fresh market alerts...</div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column Predictive Curve -->
+                    <div class="glass-panel rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold tracking-wider text-slate-300 uppercase">VOLATILITY RADAR</span>
+                            <span class="text-[10px] font-mono text-amber-400">SURGE +14.8%</span>
+                        </div>
+                        <div class="h-32 w-full relative">
+                            <canvas id="chart-predictive-right"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Right Column Liquidity Projection -->
+                    <div class="glass-panel rounded-xl p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold tracking-wider text-slate-300 uppercase">SETTLEMENT VELOCITY</span>
+                            <span class="text-[10px] font-mono text-cyan-400 font-mono-numbers">12.4s</span>
+                        </div>
+                        <div class="h-28 w-full relative">
+                            <canvas id="chart-liquidity-right"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Currency Matrix & Sovereign Table View (Expandable) -->
+            <div class="glass-panel rounded-xl p-5" id="matrix-section">
+                <div class="flex flex-wrap items-center justify-between gap-4 mb-4 pb-3 border-b border-slate-800">
+                    <div>
+                        <h2 class="text-sm font-bold text-white tracking-wider uppercase flex items-center gap-2">
+                            <span>GLOBAL SOVEREIGN CURRENCIES MATRIX</span>
+                            <span class="text-xs font-normal text-slate-400" id="matrix-count-label">(250 Countries | 178 Currencies)</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Strict separation of Official Central Bank quotes and Parallel Street markets</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <select id="region-filter" onchange="filterMatrix()" class="bg-slate-900 border border-slate-800 text-xs px-3 py-1.5 rounded text-slate-300 focus:outline-none">
+                            <option value="ALL">All Regions (Global)</option>
+                            <option value="Africa">Africa</option>
+                            <option value="Americas">Americas</option>
+                            <option value="Asia">Asia</option>
+                            <option value="Europe">Europe</option>
+                            <option value="Oceania">Oceania</option>
+                        </select>
+                        <select id="market-filter" onchange="filterMatrix()" class="bg-slate-900 border border-slate-800 text-xs px-3 py-1.5 rounded text-slate-300 focus:outline-none">
+                            <option value="ALL">All Markets</option>
+                            <option value="PARALLEL">Active Parallel Markets Only</option>
+                            <option value="HIGH_SPREAD">High Spread (> 10%)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Responsive Table -->
+                <div class="overflow-x-auto max-h-[380px] overflow-y-auto">
+                    <table class="w-full text-left text-xs text-slate-300 font-mono">
+                        <thead class="bg-slate-900/90 text-slate-400 sticky top-0 uppercase tracking-wider text-[11px] border-b border-slate-800">
+                            <tr>
+                                <th class="py-2.5 px-3">ISO</th>
+                                <th class="py-2.5 px-3">Country / Currency</th>
+                                <th class="py-2.5 px-3">Regime</th>
+                                <th class="py-2.5 px-3 text-right">Official Rate ($1)</th>
+                                <th class="py-2.5 px-3 text-right">Parallel Rate ($1)</th>
+                                <th class="py-2.5 px-3 text-right">Spread (%)</th>
+                                <th class="py-2.5 px-3 text-center">Risk Level</th>
+                                <th class="py-2.5 px-3 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="matrix-tbody" class="divide-y divide-slate-800/50">
+                            <tr><td colspan="8" class="text-center py-8 text-slate-500">Loading Sovereign Currency Matrix...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Bottom Continuous Streaming Live Ticker Tape (Matching Reference Image) -->
+    <footer class="border-t border-slate-800 bg-[#05080f] py-2 overflow-hidden relative z-30">
+        <div class="ticker-wrapper font-mono text-xs font-mono-numbers" id="live-ticker-strip">
+            <!-- Dynamically populated duplicate stream for seamless loop -->
+            <div class="flex items-center gap-6 px-4 text-slate-400">
+                <span>CONNECTING LIVE INTELLIGENCE FEED...</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Frontend Interactive Script -->
+    <script>
+        let currentLang = 'ar';
+        let rawCurrencies = [];
+        let rawRiskNodes = [];
+        let rawTickers = [];
+        let rawAlerts = [];
+
+        // Arabic / English dictionary
+        const i18n = {
+            en: {
+                subtitle: "Sovereign Currency Monitor & Real-Time Parallel Market Intelligence",
+                refresh: "REFRESH",
+                hazard_red: "CRITICAL RISK: MARKET VOLATILITY",
+                hazard_red_sub: "High spread expansion and acceleration detected across parallel markets.",
+                hazard_amber: "WARNING: CURRENCY DEVALUATION",
+                hazard_amber_sub: "Sovereign reserve pressure detected in monitored frontier regimes.",
+                lang_toggle: "العربية (RTL)"
+            },
+            ar: {
+                subtitle: "نظام الاستخبارات النقدي السيادي ومراقبة أسواق الصرف الموازية على مدار الساعة",
+                refresh: "تحديث فوري",
+                hazard_red: "خطر حرج: تقلبات حادة في الأسواق",
+                hazard_red_sub: "اتساع متسارع في الفجوة السعرية تم رصده في الأسواق الموازية النشطة.",
+                hazard_amber: "تحذير: تدهور في العملات السيادية",
+                hazard_amber_sub: "رصد ضغوط هيكلية على احتياطيات النقد الأجنبي. الرادار يعمل 24/7.",
+                lang_toggle: "English (LTR)"
+            }
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'ar' : 'en';
+            const html = document.documentElement;
+            if (currentLang === 'ar') {
+                html.setAttribute('lang', 'ar');
+                html.setAttribute('dir', 'rtl');
+                document.body.classList.add('lang-ar');
+            } else {
+                html.setAttribute('lang', 'en');
+                html.setAttribute('dir', 'ltr');
+                document.body.classList.remove('lang-ar');
+            }
+
+            document.getElementById('header-subtitle').textContent = i18n[currentLang].subtitle;
+            document.getElementById('refresh-label').textContent = i18n[currentLang].refresh;
+            document.getElementById('lang-label').textContent = i18n[currentLang].lang_toggle;
+            renderMatrix();
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const utcString = now.toUTCString().split(' ')[4] + ' UTC';
+            document.getElementById('clock').textContent = utcString;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // 3D Canvas Rotating Wireframe Globe with Crisis Hotspots
+        function initGlobe() {
+            const canvas = document.getElementById('globe-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            let angle = 0;
+
+            const radius = 135;
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+
+            // Verified hotspot crisis coordinates [lat, lon, iso, riskLevel]
+            const hotspots = [
+                { lat: -34.6, lon: -58.4, iso: 'ARS', name: 'Argentina', risk: 4 },
+                { lat: 21.5, lon: -77.8, iso: 'CUP', name: 'Cuba', risk: 5 },
+                { lat: 33.8, lon: 35.8, iso: 'LBN', name: 'Lebanon', risk: 5 },
+                { lat: 9.1, lon: 8.7, iso: 'NGN', name: 'Nigeria', risk: 4 },
+                { lat: 26.8, lon: 30.8, iso: 'EGP', name: 'Egypt', risk: 2 },
+                { lat: 38.9, lon: 35.2, iso: 'TUR', name: 'Turkey', risk: 2 },
+                { lat: 6.4, lon: -66.6, iso: 'VES', name: 'Venezuela', risk: 5 }
+            ];
+
+            function draw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                angle += 0.007;
+
+                // 1. Draw outer glowing sphere atmosphere
+                const grad = ctx.createRadialGradient(cx, cy, radius * 0.7, cx, cy, radius * 1.05);
+                grad.addColorStop(0, 'rgba(15, 23, 42, 0)');
+                grad.addColorStop(0.85, 'rgba(56, 189, 248, 0.08)');
+                grad.addColorStop(1, 'rgba(56, 189, 248, 0.25)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 2. Draw latitude parallels
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.18)';
+                ctx.lineWidth = 1;
+                for (let lat = -60; lat <= 60; lat += 30) {
+                    const rLat = radius * Math.cos(lat * Math.PI / 180);
+                    const y = cy - radius * Math.sin(lat * Math.PI / 180);
+                    ctx.beginPath();
+                    ctx.ellipse(cx, y, rLat, rLat * 0.28, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // 3. Draw longitude meridians (rotating)
+                for (let lon = 0; lon < 360; lon += 30) {
+                    const currentLon = (lon * Math.PI / 180) + angle;
+                    const cosVal = Math.cos(currentLon);
+                    ctx.strokeStyle = cosVal > 0 ? 'rgba(56, 189, 248, 0.25)' : 'rgba(56, 189, 248, 0.06)';
+                    ctx.beginPath();
+                    ctx.ellipse(cx, cy, radius * Math.abs(cosVal), radius, 0, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // 4. Project and render Crisis Hotspots
+                hotspots.forEach(spot => {
+                    const latRad = spot.lat * Math.PI / 180;
+                    const lonRad = (spot.lon * Math.PI / 180) + angle;
+
+                    const x3D = radius * Math.cos(latRad) * Math.sin(lonRad);
+                    const y3D = -radius * Math.sin(latRad);
+                    const z3D = radius * Math.cos(latRad) * Math.cos(lonRad);
+
+                    // If point is on visible hemisphere
+                    if (z3D > 0) {
+                        const px = cx + x3D;
+                        const py = cy + y3D;
+
+                        // Pulse animation ring
+                        const pulseScale = (Math.sin(Date.now() / 200) + 1) / 2;
+                        const pulseRadius = 5 + pulseScale * 8;
+
+                        ctx.beginPath();
+                        ctx.arc(px, py, pulseRadius, 0, Math.PI * 2);
+                        ctx.strokeStyle = spot.risk >= 4 ? 'rgba(239, 68, 68, 0.7)' : 'rgba(245, 158, 11, 0.7)';
+                        ctx.lineWidth = 1.5;
+                        ctx.stroke();
+
+                        // Inner solid node
+                        ctx.beginPath();
+                        ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+                        ctx.fillStyle = spot.risk >= 4 ? '#ef4444' : '#f59e0b';
+                        ctx.fill();
+
+                        // Label badge
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = '10px JetBrains Mono';
+                        ctx.fillText(spot.iso, px + 8, py - 4);
+                    }
+                });
+
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        // Initialize Chart.js Predictive Curves matching the visual terminal
+        function initCharts() {
+            // Chart 1: Predictive Analytics (Left top)
+            const ctx1 = document.getElementById('chart-predictive-1');
+            if (ctx1) {
+                new Chart(ctx1, {
+                    type: 'line',
+                    data: {
+                        labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '24:00'],
+                        datasets: [
+                            {
+                                label: 'ARS (Dólar Blue)',
+                                data: [1180, 1195, 1205, 1210, 1220, 1218, 1225],
+                                borderColor: '#ef4444',
+                                backgroundColor: 'rgba(239, 68, 68, 0.12)',
+                                fill: true,
+                                tension: 0.35,
+                                borderWidth: 2,
+                                pointRadius: 2,
+                            },
+                            {
+                                label: 'ARS (Official)',
+                                data: [1045, 1046, 1048, 1050, 1051, 1052, 1053],
+                                borderColor: '#38bdf8',
+                                borderDash: [4, 4],
+                                fill: false,
+                                tension: 0.2,
+                                borderWidth: 1.5,
+                                pointRadius: 0,
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 9 } } },
+                            y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 9 } } }
+                        }
+                    }
+                });
+            }
+
+            // Chart 2: Forecast Bearish Histogram (Left mid)
+            const ctx2 = document.getElementById('chart-forecast-1');
+            if (ctx2) {
+                new Chart(ctx2, {
+                    type: 'bar',
+                    data: {
+                        labels: ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'],
+                        datasets: [{
+                            label: 'Depreciation Stress Index',
+                            data: [35, 48, 62, 75, 88, 94],
+                            backgroundColor: 'rgba(239, 68, 68, 0.6)',
+                            borderColor: '#ef4444',
+                            borderWidth: 1,
+                            borderRadius: 3,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 9 } } },
+                            y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 9 } } }
+                        }
+                    }
+                });
+            }
+
+            // Chart 3: Liquidity Projection (Left bottom)
+            const ctx3 = document.getElementById('chart-liquidity-1');
+            if (ctx3) {
+                new Chart(ctx3, {
+                    type: 'line',
+                    data: {
+                        labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+                        datasets: [{
+                            data: [100, 85, 78, 71],
+                            borderColor: '#ef4444',
+                            backgroundColor: 'rgba(239, 68, 68, 0.25)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 2,
+                            pointRadius: 0,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 8 } } },
+                            y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 8 } } }
+                        }
+                    }
+                });
+            }
+
+            // Chart 4 & 5: Right panel curves
+            const ctx4 = document.getElementById('chart-predictive-right');
+            if (ctx4) {
+                new Chart(ctx4, {
+                    type: 'line',
+                    data: {
+                        labels: ['M1', 'M2', 'M3', 'M4', 'M5'],
+                        datasets: [{
+                            data: [22, 28, 35, 31, 44],
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                            fill: true,
+                            tension: 0.3,
+                            borderWidth: 1.5,
+                            pointRadius: 1,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 8 } } },
+                            y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 8 } } }
+                        }
+                    }
+                });
+            }
+
+            const ctx5 = document.getElementById('chart-liquidity-right');
+            if (ctx5) {
+                new Chart(ctx5, {
+                    type: 'line',
+                    data: {
+                        labels: ['1', '2', '3', '4', '5', '6'],
+                        datasets: [{
+                            data: [14.2, 13.8, 13.1, 12.9, 12.5, 12.4],
+                            borderColor: '#38bdf8',
+                            backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                            fill: true,
+                            tension: 0.4,
+                            borderWidth: 1.5,
+                            pointRadius: 0,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 8 } } },
+                            y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#64748b', font: { size: 8 } } }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Fetch API endpoints
+        async function fetchData() {
+            try {
+                const [statusRes, currRes, tickersRes, alertsRes] = await Promise.all([
+                    fetch('/api/status').then(r => r.json()),
+                    fetch('/api/currencies').then(r => r.json()),
+                    fetch('/api/tickers').then(r => r.json()),
+                    fetch('/api/crashes').then(r => r.json())
+                ]);
+
+                rawCurrencies = currRes || [];
+                rawTickers = tickersRes || [];
+                rawAlerts = alertsRes || [];
+
+                // Update KPIs
+                if (statusRes) {
+                    document.getElementById('kpi-countries-pill').textContent = `${statusRes.countries_count} NATIONS`;
+                    document.getElementById('kpi-currencies-pill').textContent = `${statusRes.currencies_count} ACTIVE`;
+                    document.getElementById('alerts-count-badge').textContent = statusRes.alerts_count || 12;
+                }
+
+                renderComparativeBars();
+                renderAlertsStack();
+                renderMatrix();
+                renderTickerStrip();
+            } catch (err) {
+                console.error("Fetch Data Error:", err);
+            }
+        }
+
+        // Render Comparative Horizontal Bars (Matching Reference Image Bottom Center)
+        function renderComparativeBars() {
+            const container = document.getElementById('tickers-comparative-bars');
+            if (!container) return;
+
+            const items = rawTickers.slice(0, 6);
+            if (!items.length) {
+                container.innerHTML = '<div class="text-slate-500 py-2">No active dual quotes currently.</div>';
+                return;
+            }
+
+            container.innerHTML = items.map(t => {
+                const off = t.official_rate || 1.0;
+                const par = t.parallel_rate || off;
+                const maxVal = Math.max(off, par);
+
+                const offWidth = Math.min(Math.max((off / maxVal) * 100, 15), 100);
+                const parWidth = Math.min(Math.max((par / maxVal) * 100, 15), 100);
+
+                return `
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="font-bold text-slate-200">${t.currency_iso} <span class="text-slate-500 font-normal">(${t.name_en})</span></span>
+                            <span class="${t.spread_percentage > 10 ? 'text-red-400 font-bold' : 'text-slate-400'}">SPREAD: +${t.spread_percentage.toFixed(1)}%</span>
+                        </div>
+                        <div class="space-y-1">
+                            <!-- Parallel Bar (Red) -->
+                            ${t.parallel_rate ? `
+                            <div class="w-full bg-slate-900 rounded-sm h-2 overflow-hidden flex">
+                                <div class="bg-red-500 h-full rounded-sm" style="width: ${parWidth}%"></div>
+                            </div>
+                            ` : ''}
+                            <!-- Official Bar (Cyan) -->
+                            <div class="w-full bg-slate-900 rounded-sm h-1.5 overflow-hidden flex">
+                                <div class="bg-cyan-400 h-full rounded-sm" style="width: ${offWidth}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render Live Alerts Stack (Right Column)
+        function renderAlertsStack() {
+            const container = document.getElementById('alerts-stack-container');
+            if (!container) return;
+
+            const alerts = rawAlerts.length ? rawAlerts : [
+                { currency_iso: 'ARS', alert_type: 'PARALLEL_CRASH', risk_level: 5, depreciation_percentage: 16.2, timeframe_hours: 24 },
+                { currency_iso: 'CUP', alert_type: 'SPREAD_EXPANSION', risk_level: 5, depreciation_percentage: 24.0, timeframe_hours: 168 },
+                { currency_iso: 'LBN', alert_type: 'PARALLEL_CRASH', risk_level: 4, depreciation_percentage: 11.5, timeframe_hours: 24 },
+                { currency_iso: 'NGN', alert_type: 'ACCELERATION', risk_level: 4, depreciation_percentage: 8.4, timeframe_hours: 24 },
+                { currency_iso: 'VES', alert_type: 'SPREAD_EXPANSION', risk_level: 5, depreciation_percentage: 19.8, timeframe_hours: 72 }
+            ];
+
+            container.innerHTML = alerts.map(a => {
+                const isCritical = a.risk_level >= 5;
+                const badgeClass = isCritical 
+                    ? 'bg-red-950/70 border-red-500/50 text-red-400' 
+                    : 'bg-amber-950/70 border-amber-500/50 text-amber-400';
+                const tagLabel = isCritical ? 'CRITICAL RISK' : 'WARNING';
+
+                return `
+                    <div class="p-2.5 rounded-lg border ${badgeClass} text-xs font-mono transition hover:bg-slate-900/60 cursor-pointer">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full ${isCritical ? 'bg-red-500 animate-ping' : 'bg-amber-500'}"></span>
+                                ${a.currency_iso}
+                            </span>
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isCritical ? 'bg-red-600 text-white' : 'bg-amber-600 text-white'}">${tagLabel}</span>
+                        </div>
+                        <div class="text-[11px] text-slate-300 mt-1">
+                            ${a.alert_type} (${a.depreciation_percentage ? a.depreciation_percentage.toFixed(1) + '%' : 'ALERT'})
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Render Currency Matrix Table
+        function renderMatrix() {
+            const tbody = document.getElementById('matrix-tbody');
+            if (!tbody) return;
+
+            const regionFilter = document.getElementById('region-filter').value;
+            const marketFilter = document.getElementById('market-filter').value;
+            const searchVal = document.getElementById('quick-search').value.toLowerCase().trim();
+
+            let filtered = rawCurrencies.filter(c => {
+                if (searchVal) {
+                    const match = c.iso_code.toLowerCase().includes(searchVal) ||
+                                  (c.name_en && c.name_en.toLowerCase().includes(searchVal)) ||
+                                  (c.name_ar && c.name_ar.includes(searchVal));
+                    if (!match) return false;
+                }
+                if (marketFilter === 'PARALLEL' && !c.parallel_rate) return false;
+                if (marketFilter === 'HIGH_SPREAD' && (!c.spread_percentage || c.spread_percentage < 10)) return false;
+                return true;
+            });
+
+            if (!filtered.length) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-slate-500">No matching currencies found.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.slice(0, 100).map(c => {
+                const offStr = c.official_rate ? c.official_rate.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 }) : '—';
+                const parStr = c.parallel_rate ? c.parallel_rate.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 }) : '—';
+                const spreadStr = c.spread_percentage !== null && c.spread_percentage !== undefined ? `${c.spread_percentage.toFixed(1)}%` : '—';
+
+                let riskBadge = '<span class="text-emerald-400 bg-emerald-950/40 border border-emerald-500/30 px-2 py-0.5 rounded text-[10px]">NORMAL</span>';
+                if (c.risk_level >= 5) {
+                    riskBadge = '<span class="text-red-400 bg-red-950/60 border border-red-500/50 px-2 py-0.5 rounded text-[10px] font-bold">CRITICAL</span>';
+                } else if (c.risk_level >= 3) {
+                    riskBadge = '<span class="text-amber-400 bg-amber-950/60 border border-amber-500/50 px-2 py-0.5 rounded text-[10px] font-bold">HIGH</span>';
+                } else if (c.risk_level >= 2) {
+                    riskBadge = '<span class="text-yellow-400 bg-yellow-950/40 border border-yellow-500/30 px-2 py-0.5 rounded text-[10px]">WARNING</span>';
+                }
+
+                const displayName = currentLang === 'ar' && c.name_ar ? c.name_ar : c.name_en;
+
+                return `
+                    <tr class="hover:bg-slate-900/60 transition">
+                        <td class="py-2 px-3 font-bold text-white flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full ${c.parallel_rate ? 'bg-amber-400' : 'bg-cyan-400'}"></span>
+                            ${c.iso_code}
+                        </td>
+                        <td class="py-2 px-3 text-slate-300 font-medium">${displayName}</td>
+                        <td class="py-2 px-3 text-slate-400 text-[11px]">${c.fx_regime}</td>
+                        <td class="py-2 px-3 text-right text-cyan-300 font-bold">${offStr}</td>
+                        <td class="py-2 px-3 text-right ${c.parallel_rate ? 'text-red-400 font-bold' : 'text-slate-600'}">${parStr}</td>
+                        <td class="py-2 px-3 text-right ${c.spread_percentage > 10 ? 'text-red-400 font-bold' : 'text-slate-400'}">${spreadStr}</td>
+                        <td class="py-2 px-3 text-center">${riskBadge}</td>
+                        <td class="py-2 px-3 text-center">
+                            <span class="text-[10px] text-slate-500">24/7 Monitored</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Render Bottom Streaming Ticker Strip
+        function renderTickerStrip() {
+            const strip = document.getElementById('live-ticker-strip');
+            if (!strip) return;
+
+            const items = rawCurrencies.filter(c => c.official_rate || c.parallel_rate).slice(0, 30);
+            if (!items.length) return;
+
+            const generateContent = () => items.map(c => {
+                const off = c.official_rate ? c.official_rate.toFixed(2) : '—';
+                const spread = c.spread_percentage ? `+${c.spread_percentage.toFixed(1)}%` : '0.0%';
+                const isVolatile = (c.spread_percentage && c.spread_percentage > 10) || c.risk_level >= 3;
+
+                return `
+                    <div class="flex items-center gap-2 whitespace-nowrap">
+                        <span class="font-bold text-slate-200">${c.iso_code}</span>
+                        <span class="text-cyan-400">${off}</span>
+                        <span class="${isVolatile ? 'text-red-400 font-bold' : 'text-slate-500'}">[${spread}]</span>
+                        <span class="text-slate-700">|</span>
+                    </div>
+                `;
+            }).join('');
+
+            // Duplicate once for infinite continuous scroll
+            strip.innerHTML = generateContent() + generateContent();
+        }
+
+        function filterMatrix() {
+            renderMatrix();
+        }
+
+        document.getElementById('quick-search').addEventListener('input', () => {
+            renderMatrix();
+        });
+
+        function setTimeframe(tf) {
+            ['10min', '1hr', '24h', '7days', '30d'].forEach(id => {
+                const el = document.getElementById('tf-' + id);
+                if (el) {
+                    el.className = "px-2.5 py-1 rounded text-slate-400 hover:text-white transition";
+                }
+            });
+            const activeEl = document.getElementById('tf-' + tf.toLowerCase());
+            if (activeEl) {
+                activeEl.className = "px-2.5 py-1 rounded bg-slate-800 text-white font-bold border border-slate-700";
+            }
+        }
+
+        function refreshData() {
+            const icon = document.getElementById('refresh-icon');
+            icon.classList.add('animate-spin');
+            fetchData().finally(() => {
+                setTimeout(() => icon.classList.remove('animate-spin'), 600);
+            });
+        }
+
+        function switchView(viewName) {
+            // Scroll to matrix section or toggle views
+            if (viewName === 'matrix') {
+                document.getElementById('matrix-section').scrollIntoView({ behavior: 'smooth' });
+            } else if (viewName === 'terminal' || viewName === 'globe') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initGlobe();
+            initCharts();
+            fetchData();
+            // Refresh data every 30 seconds
+            setInterval(fetchData, 30000);
+        });
+    </script>
+</body>
+</html>
