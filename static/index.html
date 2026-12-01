@@ -224,7 +224,7 @@
                     <div class="flex items-center gap-3">
                         <span class="text-xl">⚠️</span>
                         <div>
-                            <div class="text-xs font-black tracking-widest text-red-400 uppercase font-mono">
+                            <div class="text-xs font-black tracking-widest text-red-400 uppercase font-mono" id="hazard-banner-red-title">
                                 CRITICAL RISK: MARKET VOLATILITY
                             </div>
                             <div class="text-[11px] text-red-200/90 font-medium mt-0.5" id="hazard-banner-red-text">
@@ -240,7 +240,7 @@
                     <div class="flex items-center gap-3">
                         <span class="text-xl">⚠️</span>
                         <div>
-                            <div class="text-xs font-black tracking-widest text-amber-400 uppercase font-mono">
+                            <div class="text-xs font-black tracking-widest text-amber-400 uppercase font-mono" id="hazard-banner-amber-title">
                                 WARNING: CURRENCY DEVALUATION
                             </div>
                             <div class="text-[11px] text-amber-200/90 font-medium mt-0.5" id="hazard-banner-amber-text">
@@ -480,8 +480,7 @@
             }
         };
 
-        function toggleLanguage() {
-            currentLang = currentLang === 'en' ? 'ar' : 'en';
+        function applyLanguage() {
             const html = document.documentElement;
             if (currentLang === 'ar') {
                 html.setAttribute('lang', 'ar');
@@ -496,6 +495,16 @@
             document.getElementById('header-subtitle').textContent = i18n[currentLang].subtitle;
             document.getElementById('refresh-label').textContent = i18n[currentLang].refresh;
             document.getElementById('lang-label').textContent = i18n[currentLang].lang_toggle;
+            const redTitle = document.getElementById('hazard-banner-red-title');
+            const amberTitle = document.getElementById('hazard-banner-amber-title');
+            if (redTitle) redTitle.textContent = i18n[currentLang].hazard_red;
+            if (amberTitle) amberTitle.textContent = i18n[currentLang].hazard_amber;
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'en' ? 'ar' : 'en';
+            applyLanguage();
+            renderAlertsStack();
             renderMatrix();
         }
 
@@ -518,16 +527,28 @@
             const cx = canvas.width / 2;
             const cy = canvas.height / 2;
 
-            // Verified hotspot crisis coordinates [lat, lon, iso, riskLevel]
-            const hotspots = [
+            // Fallback coordinates if /api/risk-map hasn't loaded yet
+            const defaultHotspots = [
                 { lat: -34.6, lon: -58.4, iso: 'ARS', name: 'Argentina', risk: 4 },
                 { lat: 21.5, lon: -77.8, iso: 'CUP', name: 'Cuba', risk: 5 },
                 { lat: 33.8, lon: 35.8, iso: 'LBN', name: 'Lebanon', risk: 5 },
-                { lat: 9.1, lon: 8.7, iso: 'NGN', name: 'Nigeria', risk: 4 },
-                { lat: 26.8, lon: 30.8, iso: 'EGP', name: 'Egypt', risk: 2 },
-                { lat: 38.9, lon: 35.2, iso: 'TUR', name: 'Turkey', risk: 2 },
-                { lat: 6.4, lon: -66.6, iso: 'VES', name: 'Venezuela', risk: 5 }
+                { lat: 9.1, lon: 8.7, iso: 'NGN', name: 'Nigeria', risk: 4 }
             ];
+
+            function getActiveHotspots() {
+                if (!rawRiskNodes || !rawRiskNodes.length) return defaultHotspots;
+                const mapped = rawRiskNodes
+                    .filter(n => n.risk_level >= 2 || n.has_parallel_market)
+                    .slice(0, 18)
+                    .map(n => ({
+                        lat: n.lat,
+                        lon: n.lng,
+                        iso: n.currency_iso || n.country_iso,
+                        name: n.country_name_en,
+                        risk: n.risk_level || 2
+                    }));
+                return mapped.length ? mapped : defaultHotspots;
+            }
 
             function draw() {
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -565,7 +586,7 @@
                 }
 
                 // 4. Project and render Crisis Hotspots
-                hotspots.forEach(spot => {
+                getActiveHotspots().forEach(spot => {
                     const latRad = spot.lat * Math.PI / 180;
                     const lonRad = (spot.lon * Math.PI / 180) + angle;
 
@@ -606,19 +627,20 @@
             draw();
         }
 
-        // Initialize Chart.js Predictive Curves matching the visual terminal
+        let chartPred1 = null, chartFore1 = null, chartLiq1 = null, chartPredRight = null, chartLiqRight = null;
+
+        // Initialize Chart.js Predictive Curves (populated dynamically from API)
         function initCharts() {
-            // Chart 1: Predictive Analytics (Left top)
             const ctx1 = document.getElementById('chart-predictive-1');
             if (ctx1) {
-                new Chart(ctx1, {
+                chartPred1 = new Chart(ctx1, {
                     type: 'line',
                     data: {
-                        labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '24:00'],
+                        labels: [],
                         datasets: [
                             {
-                                label: 'ARS (Dólar Blue)',
-                                data: [1180, 1195, 1205, 1210, 1220, 1218, 1225],
+                                label: 'ARS (Parallel)',
+                                data: [],
                                 borderColor: '#ef4444',
                                 backgroundColor: 'rgba(239, 68, 68, 0.12)',
                                 fill: true,
@@ -628,7 +650,7 @@
                             },
                             {
                                 label: 'ARS (Official)',
-                                data: [1045, 1046, 1048, 1050, 1051, 1052, 1053],
+                                data: [],
                                 borderColor: '#38bdf8',
                                 borderDash: [4, 4],
                                 fill: false,
@@ -650,16 +672,15 @@
                 });
             }
 
-            // Chart 2: Forecast Bearish Histogram (Left mid)
             const ctx2 = document.getElementById('chart-forecast-1');
             if (ctx2) {
-                new Chart(ctx2, {
+                chartFore1 = new Chart(ctx2, {
                     type: 'bar',
                     data: {
-                        labels: ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'],
+                        labels: [],
                         datasets: [{
-                            label: 'Depreciation Stress Index',
-                            data: [35, 48, 62, 75, 88, 94],
+                            label: 'Spread / Stress %',
+                            data: [],
                             backgroundColor: 'rgba(239, 68, 68, 0.6)',
                             borderColor: '#ef4444',
                             borderWidth: 1,
@@ -678,21 +699,20 @@
                 });
             }
 
-            // Chart 3: Liquidity Projection (Left bottom)
             const ctx3 = document.getElementById('chart-liquidity-1');
             if (ctx3) {
-                new Chart(ctx3, {
+                chartLiq1 = new Chart(ctx3, {
                     type: 'line',
                     data: {
-                        labels: ['Q1', 'Q2', 'Q3', 'Q4'],
+                        labels: [],
                         datasets: [{
-                            data: [100, 85, 78, 71],
+                            data: [],
                             borderColor: '#ef4444',
                             backgroundColor: 'rgba(239, 68, 68, 0.25)',
                             fill: true,
                             tension: 0.4,
                             borderWidth: 2,
-                            pointRadius: 0,
+                            pointRadius: 2,
                         }]
                     },
                     options: {
@@ -707,21 +727,20 @@
                 });
             }
 
-            // Chart 4 & 5: Right panel curves
             const ctx4 = document.getElementById('chart-predictive-right');
             if (ctx4) {
-                new Chart(ctx4, {
+                chartPredRight = new Chart(ctx4, {
                     type: 'line',
                     data: {
-                        labels: ['M1', 'M2', 'M3', 'M4', 'M5'],
+                        labels: [],
                         datasets: [{
-                            data: [22, 28, 35, 31, 44],
+                            data: [],
                             borderColor: '#f59e0b',
                             backgroundColor: 'rgba(245, 158, 11, 0.15)',
                             fill: true,
                             tension: 0.3,
                             borderWidth: 1.5,
-                            pointRadius: 1,
+                            pointRadius: 2,
                         }]
                     },
                     options: {
@@ -738,18 +757,18 @@
 
             const ctx5 = document.getElementById('chart-liquidity-right');
             if (ctx5) {
-                new Chart(ctx5, {
+                chartLiqRight = new Chart(ctx5, {
                     type: 'line',
                     data: {
-                        labels: ['1', '2', '3', '4', '5', '6'],
+                        labels: [],
                         datasets: [{
-                            data: [14.2, 13.8, 13.1, 12.9, 12.5, 12.4],
+                            data: [],
                             borderColor: '#38bdf8',
                             backgroundColor: 'rgba(56, 189, 248, 0.15)',
                             fill: true,
                             tension: 0.4,
                             borderWidth: 1.5,
-                            pointRadius: 0,
+                            pointRadius: 1,
                         }]
                     },
                     options: {
@@ -765,31 +784,113 @@
             }
         }
 
+        function updateCharts(predictiveRes, arsHistoryRes) {
+            if (chartPred1 && arsHistoryRes) {
+                const par = arsHistoryRes.parallel || [];
+                const off = arsHistoryRes.official || [];
+                const src = par.length >= off.length ? par : off;
+                const labels = src.map(p => p.time ? new Date(p.time).toISOString().slice(11, 16) : '');
+                chartPred1.data.labels = labels.length ? labels : ['Now'];
+                chartPred1.data.datasets[0].data = par.map(p => p.rate);
+                chartPred1.data.datasets[1].data = off.map(p => p.rate);
+                chartPred1.update('none');
+            }
+
+            if (chartFore1 && rawTickers.length) {
+                const top = rawTickers.slice(0, 6);
+                chartFore1.data.labels = top.map(t => t.currency_iso);
+                chartFore1.data.datasets[0].data = top.map(t => Math.max(t.spread_percentage || 0, 0.1));
+                chartFore1.update('none');
+            }
+
+            if (chartLiq1 && predictiveRes && predictiveRes.predictive_series && predictiveRes.predictive_series.length) {
+                const firstSeries = predictiveRes.predictive_series[0];
+                const pts = firstSeries.data_points || [];
+                chartLiq1.data.labels = pts.map((_, i) => `T-${pts.length - 1 - i}`);
+                chartLiq1.data.datasets[0].data = pts;
+                chartLiq1.update('none');
+            }
+
+            if (chartPredRight && rawTickers.length) {
+                const top = rawTickers.slice(0, 5);
+                chartPredRight.data.labels = top.map(t => t.currency_iso);
+                chartPredRight.data.datasets[0].data = top.map(t => t.official_rate || 0);
+                chartPredRight.update('none');
+            }
+
+            if (chartLiqRight && rawCurrencies.length) {
+                const majors = rawCurrencies.filter(c => ['EUR', 'GBP', 'JPY', 'CHF', 'CAD', 'EGP'].includes(c.iso_code));
+                chartLiqRight.data.labels = majors.map(c => c.iso_code);
+                chartLiqRight.data.datasets[0].data = majors.map(c => c.official_rate || 0);
+                chartLiqRight.update('none');
+            }
+        }
+
+        function updateHazardBanners(statusRes) {
+            const redText = document.getElementById('hazard-banner-red-text');
+            const amberText = document.getElementById('hazard-banner-amber-text');
+            const parallelActive = rawTickers.filter(t => t.parallel_rate !== null);
+            const highSpread = parallelActive.filter(t => t.spread_percentage >= 10);
+
+            if (redText) {
+                if (rawAlerts.length > 0) {
+                    const topIsos = [...new Set(rawAlerts.map(a => a.currency_iso))].slice(0, 4).join(', ');
+                    redText.textContent = currentLang === 'ar'
+                        ? `تم رصد ${rawAlerts.length} تنبيه انهيار/تقلب نشط (${topIsos}).`
+                        : `Detected ${rawAlerts.length} active crash/volatility alerts (${topIsos}).`;
+                } else if (highSpread.length > 0) {
+                    const topIsos = highSpread.map(t => `${t.currency_iso} (+${t.spread_percentage}%)`).join(', ');
+                    redText.textContent = currentLang === 'ar'
+                        ? `فجوة سعرية مرتفعة مرصودة في السوق الموازي: ${topIsos}.`
+                        : `Elevated parallel market spread detected: ${topIsos}.`;
+                } else {
+                    redText.textContent = currentLang === 'ar'
+                        ? `لا توجد انهيارات حرجة مرصودة حالياً. المراقبة الفورية نشطة لـ ${statusRes?.currencies_count || 0} عملة.`
+                        : `No critical crashes currently triggered. Live surveillance active across ${statusRes?.currencies_count || 0} currencies.`;
+                }
+            }
+
+            if (amberText) {
+                const updatedStr = statusRes && statusRes.last_updated
+                    ? new Date(statusRes.last_updated).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+                    : '—';
+                amberText.textContent = currentLang === 'ar'
+                    ? `آخر تحديث فعلي للأسعار من المزودين: ${updatedStr} | أسواق موازية مرصودة: ${parallelActive.length}`
+                    : `Last live provider sync: ${updatedStr} | Active parallel feeds: ${parallelActive.length}`;
+            }
+        }
+
         // Fetch API endpoints
         async function fetchData() {
             try {
-                const [statusRes, currRes, tickersRes, alertsRes] = await Promise.all([
+                const [statusRes, currRes, tickersRes, alertsRes, riskMapRes, predictiveRes, arsHistRes] = await Promise.all([
                     fetch('/api/status').then(r => r.json()),
                     fetch('/api/currencies').then(r => r.json()),
                     fetch('/api/tickers').then(r => r.json()),
-                    fetch('/api/crashes').then(r => r.json())
+                    fetch('/api/crashes').then(r => r.json()),
+                    fetch('/api/risk-map').then(r => r.json()).catch(() => []),
+                    fetch('/api/analytics/predictive').then(r => r.json()).catch(() => null),
+                    fetch('/api/currency/ARS/history?limit=12').then(r => r.json()).catch(() => null)
                 ]);
 
                 rawCurrencies = currRes || [];
                 rawTickers = tickersRes || [];
                 rawAlerts = alertsRes || [];
+                rawRiskNodes = riskMapRes || [];
 
                 // Update KPIs
                 if (statusRes) {
                     document.getElementById('kpi-countries-pill').textContent = `${statusRes.countries_count} NATIONS`;
                     document.getElementById('kpi-currencies-pill').textContent = `${statusRes.currencies_count} ACTIVE`;
-                    document.getElementById('alerts-count-badge').textContent = statusRes.alerts_count || 12;
+                    document.getElementById('alerts-count-badge').textContent = statusRes.alerts_count ?? 0;
                 }
 
+                updateHazardBanners(statusRes);
                 renderComparativeBars();
                 renderAlertsStack();
                 renderMatrix();
                 renderTickerStrip();
+                updateCharts(predictiveRes, arsHistRes);
             } catch (err) {
                 console.error("Fetch Data Error:", err);
             }
@@ -842,13 +943,19 @@
             const container = document.getElementById('alerts-stack-container');
             if (!container) return;
 
-            const alerts = rawAlerts.length ? rawAlerts : [
-                { currency_iso: 'ARS', alert_type: 'PARALLEL_CRASH', risk_level: 5, depreciation_percentage: 16.2, timeframe_hours: 24 },
-                { currency_iso: 'CUP', alert_type: 'SPREAD_EXPANSION', risk_level: 5, depreciation_percentage: 24.0, timeframe_hours: 168 },
-                { currency_iso: 'LBN', alert_type: 'PARALLEL_CRASH', risk_level: 4, depreciation_percentage: 11.5, timeframe_hours: 24 },
-                { currency_iso: 'NGN', alert_type: 'ACCELERATION', risk_level: 4, depreciation_percentage: 8.4, timeframe_hours: 24 },
-                { currency_iso: 'VES', alert_type: 'SPREAD_EXPANSION', risk_level: 5, depreciation_percentage: 19.8, timeframe_hours: 72 }
-            ];
+            if (!rawAlerts || !rawAlerts.length) {
+                const msg = currentLang === 'ar'
+                    ? 'لا توجد تنبيهات انهيار حرجة حالياً — الرصد التلقائي يعمل 24/7.'
+                    : 'No active crash alerts right now — 24/7 automated surveillance active.';
+                container.innerHTML = `
+                    <div class="border border-emerald-500/30 bg-emerald-950/30 rounded-lg p-3 text-xs text-emerald-300 text-center">
+                        ${msg}
+                    </div>
+                `;
+                return;
+            }
+
+            const alerts = rawAlerts;
 
             container.innerHTML = alerts.map(a => {
                 const isCritical = a.risk_level >= 5;
@@ -984,12 +1091,15 @@
             }
         }
 
-        function refreshData() {
+        async function refreshData() {
             const icon = document.getElementById('refresh-icon');
             icon.classList.add('animate-spin');
-            fetchData().finally(() => {
+            try {
+                await fetch('/api/collect-now', { method: 'POST' }).catch(() => null);
+                await fetchData();
+            } finally {
                 setTimeout(() => icon.classList.remove('animate-spin'), 600);
-            });
+            }
         }
 
         function switchView(viewName) {
@@ -1002,6 +1112,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
+            applyLanguage();
             initGlobe();
             initCharts();
             fetchData();

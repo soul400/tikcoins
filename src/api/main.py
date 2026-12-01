@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -23,12 +24,14 @@ async def lifespan(app: FastAPI):
     print("[Startup] Seeding initial sovereign currencies & providers...")
     await seed_initial_data()
 
-    # 3. Initial rate fetch
+    # 3. Initial rate fetch & detection
     print("[Startup] Performing initial rate collection...")
     try:
         await scheduler_instance.collect_frankfurter_job()
         await scheduler_instance.collect_exchangerate_api_job()
         await scheduler_instance.collect_bluelytics_job()
+        await scheduler_instance.collect_dolarapi_job()
+        await scheduler_instance.run_detection_cycle()
     except Exception as e:
         print(f"[Startup Warning] Could not complete initial fetch: {e}")
 
@@ -57,6 +60,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.state.scheduler = scheduler_instance
+
+# Health check endpoint (useful for Render / UptimeRobot keep-alive)
+@app.get("/health")
+async def health_check():
+    return {
+        "status": "ok",
+        "service": settings.APP_NAME,
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+    }
 
 # Include API Routes
 app.include_router(api_router, prefix="/api")

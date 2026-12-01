@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Header
+from fastapi import APIRouter, Depends, HTTPException, Query, Header, Request
 from sqlalchemy import select, func, and_, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import List, Optional, Dict, Any
@@ -54,6 +54,9 @@ async def get_system_status(db: AsyncSession = Depends(get_db)):
     providers_count = (await db.execute(select(func.count(ExchangeRateProvider.id)))).scalar() or 0
     reports_count = (await db.execute(select(func.count(AgentReport.id)))).scalar() or 0
     anomalies_count = (await db.execute(select(func.count(FxAnomaly.id)))).scalar() or 0
+    latest_off = (await db.execute(select(func.max(OfficialExchangeRate.recorded_at)))).scalar()
+    latest_par = (await db.execute(select(func.max(ParallelExchangeRate.recorded_at)))).scalar()
+    last_updated = max([dt for dt in (latest_off, latest_par) if dt is not None], default=None)
 
     return {
         "status": "online",
@@ -64,6 +67,7 @@ async def get_system_status(db: AsyncSession = Depends(get_db)):
         "providers_count": providers_count,
         "agent_reports_count": reports_count,
         "anomalies_count": anomalies_count,
+        "last_updated": last_updated.isoformat() if last_updated else None,
     }
 
 
@@ -382,3 +386,33 @@ async def trigger_github_scout(
     orchestrator = AgentOrchestrator()
     report = await orchestrator.run_github_scout(db, currency_iso=currency)
     return report
+
+
+@router.post("/collect-now")
+async def trigger_live_collection(request: Request):
+    """
+    Triggers an immediate live rate collection and crash/spread detection cycle.
+    """
+    scheduler = getattr(request.app.state, "scheduler", None)
+    if not scheduler:
+        raise HTTPException(status_code=503, detail="Scheduler not initialized")
+
+    results = {}
+    for name, job in [
+        ("frankfurter", scheduler.collect_frankfurter_job),
+        ("exchangerate_api", scheduler.collect_exchangerate_api_job),
+        ("bluelytics", scheduler.collect_bluelytics_job),
+        ("dolarapi", scheduler.collect_dolarapi_job),
+        ("detection", scheduler.run_detection_cycle),
+    ]:
+        try:
+            await job()
+            results[name] = "ok"
+        except Exception as e:
+            results[name] = f"error: {e}"
+
+    return {
+        "status": "completed",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "jobs": results,
+    }
